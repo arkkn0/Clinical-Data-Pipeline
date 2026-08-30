@@ -59,7 +59,7 @@ Generate optional synthetic input with `python scripts/generate_data.py`.
 
 ```bash
 ruff check .
-pytest -q
+python -m pytest -q
 ```
 
 The test suite covers lineage, transformations, rejection reasons, spreadsheet-safe output, reproducible archives, parallel isolation, upload bounds, API downloads, invalid schemas and service health.
