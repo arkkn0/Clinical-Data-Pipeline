@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from typing import Dict, Tuple
-import pandas as pd
 from datetime import datetime
+from typing import Any
+
+import pandas as pd
 
 
 def _standardize_date(text: str) -> str:
@@ -17,7 +18,7 @@ def _standardize_date(text: str) -> str:
     return t
 
 
-def transform(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, float]]:
+def transform(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
     """
     Apply transformations:
     - Trim whitespace on all string cells
@@ -26,14 +27,11 @@ def transform(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, float]]:
     - Cast 'lab_result' to float
     """
     if df.empty:
-        cleaning_stats: Dict[str, float] = {
+        cleaning_stats: dict[str, Any] = {
             "whitespace_trimmed": 0,
             "dates_standardised": 0,
             "diagnosis_codes_uppercased": 0,
-            "lab_results_converted": 0,
-            "total_fields_auto_cleaned": 0,
-            "total_fields_processed": 0,
-            "auto_cleaning_rate_pct": 0.0,
+            "lab_results_typed": 0,
         }
         return df.copy(), cleaning_stats
 
@@ -41,7 +39,7 @@ def transform(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, float]]:
     whitespace_trimmed = 0
     dates_standardised = 0
     diagnosis_codes_uppercased = 0
-    lab_results_converted = 0
+    lab_results_typed = 0
 
     # Trim whitespace for all object columns
     for col in transformed.columns:
@@ -68,30 +66,14 @@ def transform(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, float]]:
 
     # Cast lab_result
     if "lab_result" in transformed.columns:
-        lab_results_converted = int(len(transformed))
+        lab_results_typed = int(len(transformed))
         transformed["lab_result"] = transformed["lab_result"].astype(float)
-
-    total_fields_auto_cleaned = (
-        whitespace_trimmed
-        + dates_standardised
-        + diagnosis_codes_uppercased
-        + lab_results_converted
-    )
-    total_fields_processed = int(transformed.shape[0] * transformed.shape[1])
-    auto_cleaning_rate_pct = (
-        round((total_fields_auto_cleaned / total_fields_processed) * 100, 2)
-        if total_fields_processed > 0
-        else 0.0
-    )
 
     cleaning_stats = {
         "whitespace_trimmed": int(whitespace_trimmed),
         "dates_standardised": int(dates_standardised),
         "diagnosis_codes_uppercased": int(diagnosis_codes_uppercased),
-        "lab_results_converted": int(lab_results_converted),
-        "total_fields_auto_cleaned": int(total_fields_auto_cleaned),
-        "total_fields_processed": int(total_fields_processed),
-        "auto_cleaning_rate_pct": auto_cleaning_rate_pct,
+        "lab_results_typed": int(lab_results_typed),
     }
     return transformed, cleaning_stats
 

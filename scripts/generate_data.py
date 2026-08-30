@@ -3,11 +3,9 @@ from __future__ import annotations
 import os
 import random
 from datetime import datetime, timedelta
-from typing import List, Tuple
 
 import pandas as pd
 from faker import Faker
-
 
 OUTPUT_DIR = "data"
 OUTPUT_FILE = os.path.join(OUTPUT_DIR, "sample_input.csv")
@@ -85,13 +83,13 @@ def main() -> None:
 
     ensure_directory(OUTPUT_DIR)
 
-    records: List[dict] = []
+    records: list[dict] = []
     # First generate good records
     for i in range(TOTAL_RECORDS - NUM_BAD_RECORDS):
         records.append(make_good_record(faker, i + 1))
 
     # Add some duplicates intentionally to test duplicate detection
-    for j in range(10):
+    for _ in range(10):
         base = records[random.randint(0, len(records) - 1)]
         dup = dict(base)
         records.append(dup)

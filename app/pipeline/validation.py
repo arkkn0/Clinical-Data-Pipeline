@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
-import pandas as pd
 from datetime import datetime
+from typing import Any
+
+import pandas as pd
 
 from .ingestion import REQUIRED_COLUMNS
-
 
 DATE_COLUMNS = ["dob", "visit_date"]
 NUMERIC_COLUMNS = ["lab_result"]
@@ -37,12 +37,14 @@ def _is_numeric(value: str) -> bool:
         return False
 
 
-def validate_dataframe(df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, int]]:
+def validate_dataframe(
+    df: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
     """
     Validate the dataframe.
 
     Returns:
-        processed_df: rows passing validation (original values retained; transformation happens later)
+        processed_df: rows passing validation; original values are retained until transformation
         rejected_df: rows failing validation with a 'rejection_reasons' column (semicolon-delimited)
         summary: counts for reporting
     """
@@ -51,49 +53,57 @@ def validate_dataframe(df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame, Di
             "total_rows": 0,
             "processed_rows": 0,
             "rejected_rows": 0,
-            "duplicates": 0,
+            "duplicate_rows": 0,
+            "rejection_reasons": {},
         }
 
     working = df.copy()
-    reasons: List[List[str]] = [[] for _ in range(len(working))]
+    reasons: list[list[str]] = [[] for _ in range(len(working))]
+    positions = {index: position for position, index in enumerate(working.index)}
 
     # Required non-empty checks
     for col in REQUIRED_NON_EMPTY_COLUMNS:
         mask = working[col].astype(str).str.strip() == ""
         for idx in working.index[mask]:
-            reasons[list(working.index).index(idx)].append(f"{col}:missing")
+            reasons[positions[idx]].append(f"{col}:missing")
 
     # Date format checks
     for col in DATE_COLUMNS:
-        mask = ~working[col].apply(_is_valid_date)
+        mask = (working[col].astype(str).str.strip() != "") & ~working[col].apply(_is_valid_date)
         for idx in working.index[mask]:
-            reasons[list(working.index).index(idx)].append(f"{col}:invalid_date")
+            reasons[positions[idx]].append(f"{col}:invalid_date")
 
     # Numeric checks
     for col in NUMERIC_COLUMNS:
-        mask = ~working[col].apply(_is_numeric)
+        mask = (working[col].astype(str).str.strip() != "") & ~working[col].apply(_is_numeric)
         for idx in working.index[mask]:
-            reasons[list(working.index).index(idx)].append(f"{col}:not_numeric")
+            reasons[positions[idx]].append(f"{col}:not_numeric")
 
     # Duplicate detection
     duplicate_mask = working.duplicated(subset=DUPLICATE_SUBSET, keep="first")
 
     # Assign duplicate reason
     for idx in working.index[duplicate_mask]:
-        reasons[list(working.index).index(idx)].append("duplicate_record")
+        reasons[positions[idx]].append("duplicate_record")
 
     # Build rejected and processed sets
-    rejection_reason_strings: List[str] = [";".join(r) if r else "" for r in reasons]
+    rejection_reason_strings = [";".join(row_reasons) for row_reasons in reasons]
     working["rejection_reasons"] = rejection_reason_strings
 
     rejected_df = working[working["rejection_reasons"].astype(str).str.len() > 0].copy()
     processed_df = working[working["rejection_reasons"].astype(str).str.len() == 0].copy()
 
-    summary = {
+    reason_counts: dict[str, int] = {}
+    for row_reasons in reasons:
+        for reason in row_reasons:
+            reason_counts[reason] = reason_counts.get(reason, 0) + 1
+
+    summary: dict[str, Any] = {
         "total_rows": int(len(working)),
         "processed_rows": int(len(processed_df)),
         "rejected_rows": int(len(rejected_df)),
-        "duplicates": int(duplicate_mask.sum()),
+        "duplicate_rows": int(duplicate_mask.sum()),
+        "rejection_reasons": dict(sorted(reason_counts.items())),
     }
     return processed_df.drop(columns=["rejection_reasons"]), rejected_df, summary
 

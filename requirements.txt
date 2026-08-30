@@ -1,6 +1,5 @@
 fastapi==0.111.0
 uvicorn==0.29.0
 pandas==2.2.2
-faker==24.9.0
 python-multipart==0.0.9
 
