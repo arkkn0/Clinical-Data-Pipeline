@@ -4,9 +4,9 @@ A small, verifiable ETL service for synthetic clinical-style CSV data. It valida
 
 This is a portfolio system, not a production clinical-data platform. The sample generator creates fictional records only; do not submit patient information.
 
-## Why this version exists
+## Output and guarantees
 
-The original prototype wrote every request to the same local filenames and reported a vague “automation rate.” This version replaces those behaviours with evidence that can be checked:
+Each request is processed independently and returns a self-contained result bundle:
 
 - request data stays in memory and concurrent requests do not share output paths;
 - uploads are limited to 5 MB and must use the documented CSV schema;
@@ -64,7 +64,7 @@ python -m pytest -q
 
 The test suite covers lineage, transformations, rejection reasons, spreadsheet-safe output, reproducible archives, parallel isolation, upload bounds, API downloads, invalid schemas and service health.
 
-## Deliberate boundaries
+## Scope
 
 - No database, identity layer, durable job store or retention policy is included.
 - Generated bundles are returned to the caller and are not stored by the service.
